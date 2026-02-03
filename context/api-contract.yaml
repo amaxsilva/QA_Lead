@@ -1,0 +1,275 @@
+openapi: 3.0.3
+info:
+  title: Student Manager API (Challenge Contract)
+  version: 1.0.0
+  description: >
+    Contrato de API para o desafio técnico de QA Lead. O sistema NÃO é fornecido.
+    O candidato pode automatizar via contract/API tests, mocks ou testes de UI simulados.
+
+servers:
+  - url: https://example.test
+    description: Placeholder (não executável)
+
+tags:
+  - name: Auth
+  - name: Students
+
+paths:
+  /auth/login:
+    post:
+      tags: [Auth]
+      summary: Autenticação do usuário
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '200':
+          description: Login OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoginResponse'
+        '400':
+          description: Campos obrigatórios ausentes
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Credenciais inválidas
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /students:
+    get:
+      tags: [Students]
+      summary: Listar alunos
+      parameters:
+        - in: query
+          name: q
+          schema: { type: string }
+          description: Texto para busca (nome, cpf ou ra)
+      responses:
+        '200':
+          description: Lista de alunos
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Student'
+    post:
+      tags: [Students]
+      summary: Criar aluno
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StudentCreate'
+      responses:
+        '201':
+          description: Criado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Student'
+        '400':
+          description: Validação / campos obrigatórios
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflito (CPF ou RA duplicado)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /students/{id}:
+    get:
+      tags: [Students]
+      summary: Obter aluno por id
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Student'
+        '404':
+          description: Não encontrado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+    put:
+      tags: [Students]
+      summary: Atualizar aluno (RA é imutável)
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StudentUpdate'
+      responses:
+        '200':
+          description: Atualizado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Student'
+        '400':
+          description: Validação / tentativa de mudar RA / campos obrigatórios
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Não encontrado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+    delete:
+      tags: [Students]
+      summary: Excluir aluno
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '204':
+          description: Excluído
+        '404':
+          description: Não encontrado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+components:
+  schemas:
+    LoginRequest:
+      type: object
+      required: [username, password]
+      properties:
+        username:
+          type: string
+          example: qa.lead
+        password:
+          type: string
+          example: "P@ssw0rd!"
+
+    LoginResponse:
+      type: object
+      required: [token]
+      properties:
+        token:
+          type: string
+          description: JWT bearer token
+          example: "eyJhbGciOi..."
+
+    Student:
+      type: object
+      required: [id, name, cpf, ra, email]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          minLength: 2
+        birthDate:
+          type: string
+          format: date
+          nullable: true
+          description: Data de nascimento (pode ser nula, ver business-rules.md)
+        cpf:
+          type: string
+          description: CPF somente dígitos (11)
+          pattern: '^[0-9]{11}$'
+        ra:
+          type: string
+          description: Registro acadêmico
+          minLength: 3
+          maxLength: 30
+        email:
+          type: string
+          format: email
+
+    StudentCreate:
+      type: object
+      required: [name, cpf, ra, email]
+      properties:
+        name: { type: string, minLength: 2 }
+        birthDate:
+          type: string
+          format: date
+          nullable: true
+        cpf:
+          type: string
+          pattern: '^[0-9]{11}$'
+        ra:
+          type: string
+          minLength: 3
+          maxLength: 30
+        email:
+          type: string
+          format: email
+
+    StudentUpdate:
+      type: object
+      required: [name, cpf, email]
+      properties:
+        name: { type: string, minLength: 2 }
+        birthDate:
+          type: string
+          format: date
+          nullable: true
+        cpf:
+          type: string
+          pattern: '^[0-9]{11}$'
+        email:
+          type: string
+          format: email
+        ra:
+          type: string
+          description: Campo ignorado/invalidado caso enviado (RA é imutável)
+
+    Error:
+      type: object
+      required: [code, message]
+      properties:
+        code:
+          type: string
+          example: VALIDATION_ERROR
+        message:
+          type: string
+          example: Você precisa preencher os campos obrigatórios
+        details:
+          type: array
+          items:
+            type: object
+            properties:
+              field: { type: string }
+              issue: { type: string }

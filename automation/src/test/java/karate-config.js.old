@@ -1,0 +1,17 @@
+function fn() {
+  var env = karate.env; // Pega o ambiente (ex: dev, qa, prod)
+  if (!env) {
+    env = 'dev'; // Define 'dev' como padrão
+  }
+  
+  var config = {
+    baseUrl: 'https://example.test', // URL base do contrato
+    authToken: 'eyJhbGciOi...' // Token fake para os testes
+  };
+
+  // Timeout de 5 segundos para não travar a execução
+  karate.configure('connectTimeout', 5000);
+  karate.configure('readTimeout', 5000);
+
+  return config;
+}
